@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Portal</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+        }
+        .tab-button.active {
+            background-color: #4f46e5;
+            color: #ffffff;
+            font-weight: 600;
+        }
+        .tab-button.active::before {
+            content: '';
+            position: absolute;
+            bottom: -8px;
+            left: 50%;
+            transform: translateX(-50%) rotate(45deg);
+            width: 12px;
+            height: 12px;
+            background-color: #4f46e5;
+            z-index: 1;
+        }
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 100;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            overflow: auto;
+            background-color: rgba(0,0,0,0.4);
+            justify-content: center;
+            align-items: center;
+        }
+    </style>
+</head>
+<body class="bg-gray-50 flex flex-col min-h-screen">
+
+    <!-- Header -->
+    <header class="bg-white shadow-sm p-4 sticky top-0 z-50">
+        <div class="container mx-auto flex justify-between items-center">
+            <div class="flex items-center space-x-4">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-indigo-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                </svg>
+                <h1 class="text-2xl font-bold text-gray-900">Admin Portal</h1>
+            </div>
+            <div class="text-sm text-gray-500 truncate" id="user-info">Loading user info...</div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="container mx-auto p-6 flex-grow">
+        <!-- Tab Navigation -->
+        <div class="flex justify-center bg-white rounded-lg shadow-md p-1 mb-6 relative">
+            <button id="tab-events" class="tab-button flex-1 py-3 px-4 text-gray-700 rounded-md transition duration-300 relative active">Manage Events</button>
+            <button id="tab-reports" class="tab-button flex-1 py-3 px-4 text-gray-700 rounded-md transition duration-300 relative">View Reports</button>
+            <button id="tab-attendance" class="tab-button flex-1 py-3 px-4 text-gray-700 rounded-md transition duration-300 relative">Mark Attendance</button>
+        </div>
+
+        <!-- Section: Manage Events -->
+        <section id="section-events" class="p-6 bg-white rounded-lg shadow-md">
+            <h2 class="text-xl font-bold text-gray-800 mb-4">Create New Event</h2>
+            <form id="create-event-form" class="bg-gray-50 rounded-lg p-6 shadow-inner space-y-4">
+                <input type="text" id="event-name-input" placeholder="Event Name" class="w-full px-4 py-2 rounded-md border border-gray-300 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500">
+                <input type="text" id="event-date-input" placeholder="Date (e.g., Nov 15, 2025)" class="w-full px-4 py-2 rounded-md border border-gray-300 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500">
+                <textarea id="event-description-input" rows="3" placeholder="Event Description" class="w-full px-4 py-2 rounded-md border border-gray-300 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500"></textarea>
+                <button type="submit" id="create-event-btn" class="w-full bg-indigo-600 text-white rounded-md py-2 px-4 hover:bg-indigo-700 transition duration-300 shadow-md disabled:opacity-50 disabled:cursor-not-allowed" disabled>
+                    Connecting...
+                </button>
+                <div id="status-message" class="text-center mt-2 font-medium"></div>
+            </form>
+            
+            <h2 class="text-xl font-bold text-gray-800 mt-8 mb-4">Upcoming Events</h2>
+            <div id="events-list" class="space-y-4">
+                <!-- Events will be rendered here dynamically -->
+                <p class="text-center text-gray-500">Loading events...</p>
+            </div>
+        </section>
+
+        <!-- Section: View Reports -->
+        <section id="section-reports" class="hidden p-6 bg-white rounded-lg shadow-md">
+            <h2 class="text-2xl font-bold text-gray-800 mb-6">Reports Dashboard</h2>
+            <div id="reports-content" class="space-y-6">
+                <!-- Reports will be rendered here dynamically -->
+                <p class="text-center text-gray-500">Loading report data...</p>
+            </div>
+        </section>
+
+        <!-- Section: Mark Attendance -->
+        <section id="section-attendance" class="hidden p-6 bg-white rounded-lg shadow-md">
+            <h2 class="text-2xl font-bold text-gray-800 mb-6">Admin Panel</h2>
+            <div id="admin-content" class="space-y-6">
+                <!-- Admin content will be rendered here dynamically -->
+                <p class="text-center text-gray-500">Loading attendance data...</p>
+            </div>
+        </section>
+    </main>
+
+    <!-- Custom Modal -->
+    <div id="myModal" class="modal">
+      <div class="bg-white rounded-lg shadow-xl p-8 max-w-sm w-full space-y-4 border border-gray-200">
+        <h3 class="text-xl font-bold text-gray-800">Notification</h3>
+        <p id="modal-message" class="text-gray-700"></p>
+        <button onclick="closeModal()" class="w-full bg-indigo-600 text-white rounded-md py-2 px-4 hover:bg-indigo-700 transition duration-300">Close</button>
+      </div>
+    </div>
+
+    <script type="module">
+        // Import necessary Firebase functions
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, addDoc, deleteDoc, onSnapshot, collection, setLogLevel } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Enable debug logging for Firestore
+        setLogLevel('debug');
+
+        // Your Firebase configuration
+        const firebaseConfig = {
+            apiKey: "AIzaSyD6SVrlCHfD89Qy0jxS5AAnBw4ykKUUx0g",
+            authDomain: "webknot-assignment-1e982.firebaseapp.com",
+            projectId: "webknot-assignment-1e982",
+            storageBucket: "webknot-assignment-1e982.firebasestorage.app",
+            messagingSenderId: "659501560524",
+            appId: "1:659501560524:web:795d2ea0f339c65cb4c869",
+            measurementId: "G-3JJ5TLHFWR"
+        };
+
+        // Initialize Firebase
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+        const auth = getAuth(app);
+
+        let userId = null;
+        let events = [];
+        let registrations = [];
+        let attendance = [];
+        let feedback = [];
+
+        // UI elements
+        const userInfoEl = document.getElementById('user-info');
+        const tabs = document.querySelectorAll('.tab-button');
+        const sections = document.querySelectorAll('[id^="section-"]');
+        const eventsListEl = document.getElementById('events-list');
+        const createEventForm = document.getElementById('create-event-form');
+        const createEventBtn = document.getElementById('create-event-btn');
+        const statusMessageEl = document.getElementById('status-message');
+        const reportsContent = document.getElementById('reports-content');
+        const adminContent = document.getElementById('admin-content');
+        const eventNameInput = document.getElementById('event-name-input');
+        const eventDateInput = document.getElementById('event-date-input');
+        const eventDescriptionInput = document.getElementById('event-description-input');
+
+        // Custom modal functions
+        function showModal(message) {
+            document.getElementById('modal-message').textContent = message;
+            document.getElementById('myModal').style.display = 'flex';
+        }
+
+        window.closeModal = function() {
+            document.getElementById('myModal').style.display = 'none';
+        }
+
+        // Tab switching logic
+        tabs.forEach(tab => {
+            tab.addEventListener('click', () => {
+                tabs.forEach(t => t.classList.remove('active'));
+                tab.classList.add('active');
+                
+                sections.forEach(s => s.classList.add('hidden'));
+                const targetSectionId = `section-${tab.id.replace('tab-', '')}`;
+                document.getElementById(targetSectionId).classList.remove('hidden');
+
+                // Re-render content based on active tab to ensure data is fresh
+                if (targetSectionId === 'section-reports') {
+                    renderReports();
+                } else if (targetSectionId === 'section-attendance') {
+                    renderAdminPanel();
+                } else if (targetSectionId === 'section-events') {
+                    // Ensure events list is rendered when switching back to events tab
+                    renderEvents();
+                }
+            });
+        });
+
+        // Event creation form submission
+        createEventForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            // Get values from input fields
+            const eventName = eventNameInput.value.trim();
+            const eventDate = eventDateInput.value.trim();
+            const eventDescription = eventDescriptionInput.value.trim();
+
+            // Clear previous validation styles
+            eventNameInput.classList.remove('border-red-500');
+            eventDateInput.classList.remove('border-red-500');
+            eventDescriptionInput.classList.remove('border-red-500');
+
+            // Manual validation
+            if (!eventName || !eventDate || !eventDescription) {
+                statusMessageEl.textContent = 'Please fill out all fields.';
+                statusMessageEl.classList.remove('text-green-500');
+                statusMessageEl.classList.add('text-red-500');
+
+                if (!eventName) eventNameInput.classList.add('border-red-500');
+                if (!eventDate) eventDateInput.classList.add('border-red-500');
+                if (!eventDescription) eventDescriptionInput.classList.add('border-red-500');
+
+                return; // Stop the function here
+            }
+            
+            // Show loading state and disable button
+            createEventBtn.disabled = true;
+            createEventBtn.textContent = 'Creating...';
+            statusMessageEl.textContent = 'Submitting...';
+            statusMessageEl.classList.remove('text-red-500');
+            statusMessageEl.classList.remove('text-green-500');
+
+            try {
+                const appId = firebaseConfig.projectId; // Use projectId as appId for the path
+
+                // Add the new event to Firestore
+                // Using a consistent path structure: /artifacts/{appId}/public/data/events
+                await addDoc(collection(db, `artifacts/${appId}/public/data/events`), {
+                    name: eventName,
+                    date: eventDate,
+                    description: eventDescription
+                });
+                
+                statusMessageEl.textContent = 'Event created successfully!';
+                statusMessageEl.classList.remove('text-red-500');
+                statusMessageEl.classList.add('text-green-500');
+                showModal('Event created successfully!');
+                
+                // Clear the form fields on success
+                createEventForm.reset(); 
+            } catch (error) {
+                console.error("Error creating event: ", error);
+                statusMessageEl.textContent = 'Failed to create event. Please try again.';
+                statusMessageEl.classList.remove('text-green-500');
+                statusMessageEl.classList.add('text-red-500');
+                showModal('Failed to create event. Please check the console for errors.');
+            } finally {
+                createEventBtn.disabled = false;
+                createEventBtn.textContent = 'Create Event';
+            }
+        });
+
+        // Function to render the list of events
+        const renderEvents = () => {
+            eventsListEl.innerHTML = ''; // Clear existing list
+            if (events.length === 0) {
+                eventsListEl.innerHTML = '<p class="text-center text-gray-500">No upcoming events. Create one!</p>';
+                return;
+            }
+            
+            events.forEach(event => {
+                // Find registration count for this event
+                const registrationCount = registrations.filter(r => r.eventId === event.id).length;
+                const eventCard = `
+                    <div class="bg-white rounded-lg p-6 shadow-md border border-gray-200">
+                        <h3 class="text-xl font-bold text-gray-900 mb-2">${event.name}</h3>
+                        <p class="text-gray-600 text-sm mb-2">${event.date}</p>
+                        <p class="text-gray-700 text-sm mb-4">${event.description}</p>
+                        <div class="flex justify-between items-center">
+                            <span class="text-xs text-gray-500">${registrationCount} registered</span>
+                            <button data-event-id="${event.id}" class="delete-event-btn bg-red-500 text-white text-sm font-semibold py-2 px-4 rounded-full shadow-sm hover:bg-red-600 transition duration-300">
+                                Delete
+                            </button>
+                        </div>
+                    </div>
+                `;
+                eventsListEl.innerHTML += eventCard;
+            });
+
+            // Add event listeners for delete buttons after rendering
+            document.querySelectorAll('.delete-event-btn').forEach(button => {
+                button.addEventListener('click', async (e) => {
+                    const eventId = e.target.dataset.eventId;
+                    showModal('Are you sure you want to delete this event?');
+                    // In a real app, you would use a custom confirmation modal
+                    // For now, we will proceed directly as a simple demonstration
+                    try {
+                        await deleteDoc(doc(db, `artifacts/${firebaseConfig.projectId}/public/data/events/${eventId}`));
+                        console.log("Event deleted successfully!");
+                        showModal("Event deleted successfully!");
+                    } catch (error) {
+                        console.error("Error deleting event: ", error);
+                        showModal("Failed to delete event. Please check console for details.");
+                    }
+                });
+            });
+        };
+
+        // Function to render reports
+        const renderReports = () => {
+            reportsContent.innerHTML = ''; // Clear previous content
+            
+            // Check if data is available
+            if (!events || !registrations || !attendance || !feedback) {
+                reportsContent.innerHTML = '<p class="text-center text-gray-500">Loading report data...</p>';
+                return;
+            }
+
+            // Event Popularity Report
+            const eventPopularity = events.map(event => {
+                const registrationsCount = registrations.filter(r => r.eventId === event.id).length;
+                return { name: event.name, registrations: registrationsCount };
+            }).sort((a, b) => b.registrations - a.registrations);
+
+            let popularityHtml = `
+                <h4 class="font-semibold text-lg text-gray-700">Event Popularity Report</h4>
+                <p class="text-sm text-gray-500 mb-2">Sorted by number of registrations.</p>
+                <ul class="space-y-1">
+            `;
+            if (eventPopularity.length > 0) {
+                eventPopularity.forEach(event => {
+                    popularityHtml += `<li class="text-sm text-gray-800">${event.name}: <span class="font-bold">${event.registrations}</span> registrations</li>`;
+                });
+            } else {
+                popularityHtml += `<li class="text-sm text-gray-600">No event data available.</li>`;
+            }
+            popularityHtml += `</ul>`;
+            reportsContent.innerHTML += popularityHtml;
+
+            // Student Participation Report
+            const studentParticipation = registrations.reduce((acc, curr) => {
+                const studentKey = curr.studentId;
+                if (!acc[studentKey]) {
+                    acc[studentKey] = { name: curr.studentName, attendedCount: 0 };
+                }
+                // Check if the student attended this specific event
+                const hasAttended = attendance.some(a => a.studentId === curr.studentId && a.eventId === curr.eventId);
+                if (hasAttended) {
+                    acc[studentKey].attendedCount++;
+                }
+                return acc;
+            }, {});
+
+            let participationHtml = `
+                <h4 class="font-semibold text-lg text-gray-700 mt-4">Student Participation Report</h4>
+                <p class="text-sm text-gray-500 mb-2">Number of events each student attended.</p>
+                <ul class="space-y-1">
+            `;
+            const participationEntries = Object.entries(studentParticipation);
+            if (participationEntries.length > 0) {
+                participationEntries.forEach(([studentId, student]) => {
+                    participationHtml += `<li class="text-sm text-gray-800">${student.name} (ID: ${studentId}): <span class="font-bold">${student.attendedCount}</span> events attended</li>`;
+                });
+            } else {
+                participationHtml += `<li class="text-sm text-gray-600">No registration data available.</li>`;
+            }
+            participationHtml += `</ul>`;
+            reportsContent.innerHTML += participationHtml;
+
+            // Average Feedback Report
+            const avgFeedback = events.map(event => {
+                const eventFeedback = feedback.filter(f => f.eventId === event.id);
+                const totalRating = eventFeedback.reduce((sum, f) => sum + f.rating, 0);
+                const average = eventFeedback.length > 0 ? (totalRating / eventFeedback.length).toFixed(2) : 'N/A';
+                return { name: event.name, average };
+            });
+
+            let feedbackHtml = `
+                <h4 class="font-semibold text-lg text-gray-700 mt-4">Average Feedback Score</h4>
+                <p class="text-sm text-gray-500 mb-2">Average rating (1-5) for each event.</p>
+                <ul class="space-y-1">
+            `;
+            if (avgFeedback.length > 0) {
+                avgFeedback.forEach(event => {
+                    feedbackHtml += `<li class="text-sm text-gray-800">${event.name}: <span class="font-bold">${event.average}</span> / 5</li>`;
+                });
+            } else {
+                 feedbackHtml += `<li class="text-sm text-gray-600">No feedback data available.</li>`;
+            }
+            feedbackHtml += `</ul>`;
+            reportsContent.innerHTML += feedbackHtml;
+        };
+            
+        // Function to render the admin attendance panel
+        const renderAdminPanel = () => {
+            adminContent.innerHTML = ''; // Clear previous content
+            
+            if (events.length === 0) {
+                adminContent.innerHTML = '<p class="text-center text-gray-500">No events to manage attendance for.</p>';
+                return;
+            }
+
+            events.forEach(event => {
+                const registeredStudentsForEvent = registrations.filter(r => r.eventId === event.id);
+                
+                if (registeredStudentsForEvent.length > 0) {
+                    let eventAdminHtml = `
+                        <div class="bg-gray-100 rounded-lg p-4 shadow-sm border border-gray-200">
+                            <h4 class="font-bold text-gray-800 mb-2">${event.name}</h4>
+                            <ul class="space-y-2">
+                    `;
+                    registeredStudentsForEvent.forEach(student => {
+                        // Check if this student has already attended this event
+                        const isAttended = attendance.some(a => a.studentId === student.studentId && a.eventId === event.id);
+                        eventAdminHtml += `
+                            <li class="flex items-center justify-between text-sm">
+                                <span class="text-gray-700">${student.studentName} (ID: ${student.studentId})</span>
+                                <button 
+                                    data-event-id="${event.id}" 
+                                    data-student-id="${student.studentId}" 
+                                    class="mark-attendance-btn px-3 py-1 text-xs rounded-full font-semibold 
+                                    ${isAttended ? 'bg-green-500 text-white cursor-not-allowed' : 'bg-gray-300 text-gray-800 hover:bg-gray-400'}">
+                                    ${isAttended ? 'Attended' : 'Mark Attended'}
+                                </button>
+                            </li>
+                        `;
+                    });
+                    eventAdminHtml += `
+                            </ul>
+                        </div>
+                    `;
+                    adminContent.innerHTML += eventAdminHtml;
+                }
+            });
+            
+            if (adminContent.innerHTML === '') {
+                 adminContent.innerHTML = '<p class="text-center text-gray-500">No registrations found for any event yet.</p>';
+            }
+
+            // Add event listeners for attendance marking buttons
+            document.querySelectorAll('.mark-attendance-btn').forEach(button => {
+                button.addEventListener('click', async (e) => {
+                    // Prevent marking if already attended or disabled
+                    if (e.target.classList.contains('bg-green-500') || e.target.disabled) {
+                        return;
+                    }
+
+                    const eventId = e.target.dataset.eventId;
+                    const studentId = e.target.dataset.studentId;
+
+                    try {
+                        // Add attendance record to Firestore
+                        await addDoc(collection(db, `artifacts/${firebaseConfig.projectId}/public/data/attendance`), {
+                            eventId,
+                            studentId,
+                            timestamp: new Date() // Optional: Add a timestamp
+                        });
+                        
+                        // Update button appearance immediately
+                        e.target.textContent = 'Attended';
+                        e.target.classList.remove('bg-gray-300', 'text-gray-800', 'hover:bg-gray-400');
+                        e.target.classList.add('bg-green-500', 'text-white', 'cursor-not-allowed');
+                        e.target.disabled = true; // Disable after marking
+                        showModal("Attendance marked successfully!");
+
+                    } catch (error) {
+                        console.error("Error marking attendance: ", error);
+                        showModal('Failed to mark attendance. Please try again.');
+                    }
+                });
+            });
+        };
+
+        // Function to set up real-time listeners for Firestore collections
+        const initializeListeners = () => {
+            // Listen for changes in events collection
+            onSnapshot(collection(db, `artifacts/${firebaseConfig.projectId}/public/data/events`), (querySnapshot) => {
+                events = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                renderEvents(); // Update the events list
+                // If reports or admin panels are visible, re-render them with updated data
+                if (!document.getElementById('section-reports').classList.contains('hidden')) { renderReports(); }
+                if (!document.getElementById('section-attendance').classList.contains('hidden')) { renderAdminPanel(); }
+            }, (error) => {
+                console.error("Error fetching events: ", error);
+                showModal("Could not load event data. Please check your connection and permissions.");
+            });
+
+            // Listen for changes in registrations collection
+            onSnapshot(collection(db, `artifacts/${firebaseConfig.projectId}/public/data/registrations`), (querySnapshot) => {
+                registrations = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                renderEvents(); // Update registration counts on event cards
+                // Re-render reports and admin panel if visible
+                if (!document.getElementById('section-reports').classList.contains('hidden')) { renderReports(); }
+                if (!document.getElementById('section-attendance').classList.contains('hidden')) { renderAdminPanel(); }
+            }, (error) => {
+                console.error("Error fetching registrations: ", error);
+                showModal("Could not load registration data. Please check your connection and permissions.");
+            });
+
+            // Listen for changes in attendance collection
+            onSnapshot(collection(db, `artifacts/${firebaseConfig.projectId}/public/data/attendance`), (querySnapshot) => {
+                attendance = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                // Re-render reports and admin panel if visible
+                if (!document.getElementById('section-reports').classList.contains('hidden')) { renderReports(); }
+                if (!document.getElementById('section-attendance').classList.contains('hidden')) { renderAdminPanel(); }
+            }, (error) => {
+                console.error("Error fetching attendance: ", error);
+                showModal("Could not load attendance data. Please check your connection and permissions.");
+            });
+
+            // Listen for changes in feedback collection
+            onSnapshot(collection(db, `artifacts/${firebaseConfig.projectId}/public/data/feedback`), (querySnapshot) => {
+                feedback = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                // Re-render reports if visible
+                if (!document.getElementById('section-reports').classList.contains('hidden')) { renderReports(); }
+            }, (error) => {
+                console.error("Error fetching feedback: ", error);
+                showModal("Could not load feedback data. Please check your connection and permissions.");
+            });
+        };
+
+        // Authentication state observer
+        onAuthStateChanged(auth, async (user) => {
+            if (user) {
+                // User is signed in
+                userId = user.uid;
+                userInfoEl.textContent = `User ID: ${userId}`;
+                initializeListeners(); // Set up real-time listeners
+                createEventBtn.disabled = false; // Enable event creation button
+                createEventBtn.textContent = 'Create Event';
+            } else {
+                // User is signed out
+                userInfoEl.textContent = 'Authenticating...';
+                try {
+                    // Attempt to sign in anonymously
+                    await signInAnonymously(auth);
+                } catch (error) {
+                    console.error("Error during anonymous authentication:", error);
+                    userInfoEl.textContent = 'Authentication Failed';
+                    showModal('Authentication failed. Please check your configuration or try again.');
+                }
+            }
+        });
+
+        // Initial call to render events (will be updated by onSnapshot)
+        renderEvents();
+    </script>
+</body>
+</html>
